@@ -184,6 +184,18 @@ jobs:
         # bytecode des JDK récents, et aucun module applicatif n'a de source Scala.
         run: mvn test -B -P '!scala'
 
+      # Garde-fou : le CI publie la version écrite dans le pom, jamais le nom du tag. Sans ce contrôle,
+      # un tag posé sur une vieille branche dont le pom porte déjà le numéro de prod republie l'ancien
+      # code SOUS le numéro de prod et écrase le bon artefact (incident du 02/12 sur rbs et vie-scolaire).
+      - name: Vérifier que le tag correspond à la version du pom
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          POM_VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
+          if [ "${GITHUB_REF_NAME}" != "${POM_VERSION}" ]; then
+            echo "::error::Le tag « ${GITHUB_REF_NAME} » ne correspond pas à la version du pom « ${POM_VERSION} » : publication refusée (elle écraserait l'artefact ${POM_VERSION} avec un autre code)."
+            exit 1
+          fi
+
       - name: Publish fat JAR to GitHub Packages
         continue-on-error: true
         if: startsWith(github.ref, 'refs/tags/')

@@ -677,7 +677,7 @@ packages:
       react: ^18.0.0 || ^19.0.0
 
   '@open-ent/react@2.5.30-patched':
-    resolution: {integrity: sha512-MiesVTPZsPNmt9G0ACtatZL/DnvZx+sqX2f6PNlrZKhAJqySL8Psw4mUUleqYQAlpjBxgxtLe/4PlMmhMzCCFQ==, tarball: https://npm.pkg.github.com/download/@open-ent/react/2.5.30-patched/d4ccb9c960a116b8f0ef102cfe51ba1e84f86ee8}
+    resolution: {integrity: sha512-PT8L0TKvlc7FnYJpoAS/LwrJRQEwnDunALIVNAuJ1yHSLmm63sxpEzZ7CPe7HOZxJLeuRpJ3gkyt6monW3dsvA==, tarball: https://npm.pkg.github.com/download/@open-ent/react/2.5.30-patched/ee90271caa9d4b059422e62390554bf2fc2d4bc8}
     peerDependencies:
       '@react-spring/web': 9.7.5
       '@tanstack/react-query': 5.62.7
@@ -690,7 +690,7 @@ packages:
       react-i18next: 14.1.3
 
   '@open-ent/tiptap-extensions@2.5.30-patched':
-    resolution: {integrity: sha512-AeLlrMNoc+fE/0Famrpb2oNywutY2MazH4WHqAV+WbLnoMeUKle/0N3J5XNqNoM8/wTKWjFNTZOfg3zyLs+CFg==, tarball: https://npm.pkg.github.com/download/@open-ent/tiptap-extensions/2.5.30-patched/841f93600ed39554fdd35eeae6a8f2095d348fdf}
+    resolution: {integrity: sha512-QBc8qE/lGKoVTlwHl81dION/9vfEbNEeOJLEMgeLVAdM4yUzDaPWQJlYJ3x8Y3sNe8+vVnSVwT7EvtTEi4/lbA==, tarball: https://npm.pkg.github.com/download/@open-ent/tiptap-extensions/2.5.30-patched/3284e90df857ff59f74f40be31a5aa30446850c7}
     peerDependencies:
       '@tiptap/core': 2.11.0
       '@tiptap/pm': 2.11.0

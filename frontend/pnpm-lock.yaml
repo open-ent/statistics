@@ -666,7 +666,7 @@ packages:
     engines: {node: '>= 10'}
 
   '@open-ent/bootstrap@2.5.30-patched':
-    resolution: {integrity: sha512-GawgICVlI9WhwI2AT+HzZ6/39x/vjLgnGwDvjYsZihk+kJKS65UrX0ispE73E9WGQDoT3baDJLImQTMQbT0LLA==, tarball: https://npm.pkg.github.com/download/@open-ent/bootstrap/2.5.30-patched/9546ad07efc6903290ec27c4f77c2115c65b88f6}
+    resolution: {integrity: sha512-c3kE0V91diOllDzhhd2rKxuoHyS5hhKx/V3nkrsoZBjNIStKCAS6am6W95M2liTmGAV5PsZaGGWLnXwmrd8PXg==, tarball: https://npm.pkg.github.com/download/@open-ent/bootstrap/2.5.30-patched/4f5cec942ebf0e7cdd3114774175d38e7d582732}
 
   '@open-ent/client@2.5.30-patched':
     resolution: {integrity: sha512-fh4lWquSyRgrUqQ6d/ok+3G0/RqcA0LTcqcO7uCJrRHasdTds80/aWwGPVZoT469JohOXgkEfvBqN09wmv+Qyg==, tarball: https://npm.pkg.github.com/download/@open-ent/client/2.5.30-patched/9f0c4e5e8750dc44ca074d508ae6aa7c925949c3}
@@ -677,7 +677,7 @@ packages:
       react: ^18.0.0 || ^19.0.0
 
   '@open-ent/react@2.5.30-patched':
-    resolution: {integrity: sha512-PT8L0TKvlc7FnYJpoAS/LwrJRQEwnDunALIVNAuJ1yHSLmm63sxpEzZ7CPe7HOZxJLeuRpJ3gkyt6monW3dsvA==, tarball: https://npm.pkg.github.com/download/@open-ent/react/2.5.30-patched/ee90271caa9d4b059422e62390554bf2fc2d4bc8}
+    resolution: {integrity: sha512-zXQzfy1yWewRvmPmwEcP0cqn/Fl75h6Zu8Nc95PtMtzedj6pow9ESzWqXzhUp4SSd4dTTD/1gV1rd+3b4Kr9Jg==, tarball: https://npm.pkg.github.com/download/@open-ent/react/2.5.30-patched/a3fa6634812c4af149255116a4b645c7d30c548a}
     peerDependencies:
       '@react-spring/web': 9.7.5
       '@tanstack/react-query': 5.62.7

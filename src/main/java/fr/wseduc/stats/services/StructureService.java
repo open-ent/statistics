@@ -56,8 +56,8 @@ public class StructureService {
                 " WHERE (g:ProfileGroup OR g:FunctionGroup) " +
                 " OPTIONAL MATCH (:User {id: $userId})-[:IN]->(:ProfileGroup)-[:DEPENDS]->(c:Class)-[:BELONGS]->(s)" +
                 " WITH s, COLLECT(distinct {id: ps.id, name: ps.name}) as parents, COLLECT(distinct {id: c.id, name: c.name}) as classes" +
-                " WITH DISTINCT s, CASE WHEN any(p in parents where p <> {id: null, name: null}) THEN parents END as parents," +
-                " CASE WHEN any(c in classes where c <> {id: null, name: null}) THEN classes END as classes " +
+                " WITH DISTINCT s, CASE WHEN any(p in parents where p.id IS NOT NULL) THEN parents END as parents," +
+                " CASE WHEN any(c in classes where c.id IS NOT NULL) THEN classes END as classes " +
                 " RETURN DISTINCT s.id as id, s.name as name, parents, classes, size(coalesce(parents,[])) > 0 as notroot " +
                 " UNION " +
                 "MATCH (:User {id: $userId})-[rf:HAS_FUNCTION]->(f:Function)" +
@@ -67,7 +67,7 @@ public class StructureService {
                 " OPTIONAL MATCH (:User {id: $userId})-[:IN]->(:ProfileGroup)-[:DEPENDS]->(c:Class)-[:BELONGS]->(s)" +
                 " WITH DISTINCT s, COLLECT(distinct {id: c.id, name: c.name}) as classes" +
                 " RETURN DISTINCT s.id as id, s.name as name, null as parents," +
-                " CASE WHEN any(c in classes where c <> {id: null, name: null}) THEN classes END as classes, false as notroot " +
+                " CASE WHEN any(c in classes where c.id IS NOT NULL) THEN classes END as classes, false as notroot " +
                 " ORDER BY notroot, name ";
 
         final JsonObject params = new JsonObject().put("userId", userId);

@@ -39,6 +39,8 @@ import io.vertx.core.MultiMap;
 import io.vertx.core.eventbus.Message;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
+import io.vertx.core.logging.Logger;
+import io.vertx.core.logging.LoggerFactory;
 
 import fr.wseduc.mongodb.MongoDb;
 import fr.wseduc.webutils.Either;
@@ -53,11 +55,19 @@ import fr.wseduc.webutils.Either;
  * {@link org.entcore.common.aggregation}) : docs {@code groupedBy="structures/profil"}
  * (LOGIN/ACTIVATION/UNIQUE_VISITORS_*) et {@code "structures/module"} (ACCESS), regroupés
  * par période côté Java (volume faible par établissement).
+ *
+ * <p>{@code activated} et {@code loaded} sont des STOCKS (comptes activés, comptes présents),
+ * pas des événements : la collection Mongo n'en garde aucune trace datée. Ils sont donc comptés
+ * en direct dans le graphe pour la période en cours, et absents des périodes passées. Le nombre
+ * d'activations de la période (événements ACTIVATION) reste dans {@code activations}.
  */
 public class StatsServiceMongoImpl extends MongoDbCrudService implements StatsService {
 
+	private static final Logger log = LoggerFactory.getLogger(StatsServiceMongoImpl.class);
+
 	private final String collection;
 	private final MongoDb mongo;
+	private final StructureService structureService = new StructureService();
 
 	public StatsServiceMongoImpl(final String collection) {
 		super(collection);
@@ -80,8 +90,10 @@ public class StatsServiceMongoImpl extends MongoDbCrudService implements StatsSe
 		final String levelKey = "class".equals(entityLevel) ? "classes" : "structures"; // champ Mongo
 		final String idField = levelKey + "_id";
 		final String outIdField = "class".equals(entityLevel) ? "class_id" : "structure_id";
-		// groupedBy Mongo : accounts -> "<lvl>/profil" ; access -> "<lvl>/module"
-		final String groupedBy = levelKey + (isAccess ? "/module" : "/profil");
+		// groupedBy Mongo : accounts -> "<lvl>/profil" ; access -> "<lvl>/module". Les fiches de classe sont
+		// rangées sous « structures/classes/… » (avec classes_id), pas « classes/… ».
+		final String groupedPrefix = "class".equals(entityLevel) ? "structures/classes" : "structures";
+		final String groupedBy = groupedPrefix + (isAccess ? "/module" : "/profil");
 
 		final JsonObject query = new JsonObject().put(STATS_FIELD_GROUPBY, groupedBy);
 		if (entities != null && !entities.isEmpty()) {
@@ -120,10 +132,7 @@ public class StatsServiceMongoImpl extends MongoDbCrudService implements StatsSe
 						row.put("profile", "").put("module", dim).put("type", connectorType(dim))
 								.put("access", 0L).put("unique_access", 0L).put("unique_access_minute", 0L);
 					} else {
-						row.put("profile", dim)
-								.put("authentications", 0L).put("unique_visitors", 0L)
-								.put("activations", 0L).put("activated", 0L).put("loaded", 0L)
-								.put("sessions", 0L).put("device_type", "");
+						initAccountsRow(row, dim);
 					}
 					rows.put(rk, row);
 				}
@@ -135,20 +144,91 @@ public class StatsServiceMongoImpl extends MongoDbCrudService implements StatsSe
 					final long act = doc.getLong("ACTIVATION", 0L);
 					row.put("authentications", row.getLong("authentications") + login);
 					row.put("sessions", row.getLong("sessions") + login);
+					// Événements de la période ; « activated » (stock) est compté à part, en direct.
 					row.put("activations", row.getLong("activations") + act);
-					row.put("activated", row.getLong("activated") + act);
 					final long uv = doc.getLong(uniqueVisitorsField(frequency), 0L);
 					if (uv > row.getLong("unique_visitors")) row.put("unique_visitors", uv);
 				}
 			}
 
-			final JsonArray out = new JsonArray();
-			for (JsonObject r : rows.values()) {
-				if (isAccess && r.getLong("access") <= 0L) continue;
-				out.add(r);
+			// Comptes activés / chargés : stock courant, compté dans le graphe pour la période en
+			// cours seulement (ni pour les accès, ni pour la ventilation par appareil, ni à l'heure).
+			final String today = LocalDate.now().toString();
+			final boolean withLiveAccounts = !isAccess
+					&& !"true".equals(params.get("device"))
+					&& ("day".equals(frequency) || "week".equals(frequency) || "month".equals(frequency))
+					&& entities != null && !entities.isEmpty()
+					&& (fromDay == null || today.compareTo(fromDay) >= 0)
+					&& (toDay == null || today.compareTo(toDay) <= 0);
+			if (!withLiveAccounts) {
+				handler.handle(new Either.Right<>(toArray(rows, isAccess)));
+				return;
 			}
-			handler.handle(new Either.Right<>(out));
+			final String period = periodKey(today, frequency);
+			structureService.getAccountsByProfile(entities, "class".equals(entityLevel), live -> {
+				if (live.isRight()) {
+					mergeLiveAccounts(rows, live.right().getValue(), outIdField, period, periodDate(period, frequency));
+				} else {
+					// Le reste des statistiques reste servi : seuls les comptes activés manquent.
+					log.error("[Stats] live accounts count failed: " + live.left().getValue());
+				}
+				handler.handle(new Either.Right<>(toArray(rows, isAccess)));
+			});
 		});
+	}
+
+	private static JsonArray toArray(Map<String, JsonObject> rows, boolean isAccess) {
+		final JsonArray out = new JsonArray();
+		for (JsonObject r : rows.values()) {
+			if (isAccess && r.getLong("access") <= 0L) continue;
+			out.add(r);
+		}
+		return out;
+	}
+
+	/** Ligne « accounts » vide ; activated/loaded n'y figurent que pour la période en cours. */
+	private static JsonObject initAccountsRow(JsonObject row, String profile) {
+		return row.put("profile", profile)
+				.put("authentications", 0L).put("unique_visitors", 0L)
+				.put("activations", 0L)
+				.put("sessions", 0L).put("device_type", "");
+	}
+
+	/**
+	 * Reporte sur la période en cours les comptes activés et chargés par entité et profil
+	 * ({entity, profile, activated, loaded}, cf. {@link StructureService#getAccountsByProfile}).
+	 * Crée la ligne quand le profil n'a aucune fiche Mongo sur la période (ex. aucun parent connecté
+	 * ce mois-ci) : sinon ses comptes activés manqueraient au total.
+	 */
+	static void mergeLiveAccounts(Map<String, JsonObject> rows, JsonArray live, String outIdField,
+			String period, String periodDate) {
+		for (Map.Entry<String, JsonObject> e : rows.entrySet()) {
+			if (e.getKey().endsWith("|" + period)) {
+				e.getValue().put("activated", 0L).put("loaded", 0L);
+			}
+		}
+		for (int i = 0; i < live.size(); i++) {
+			final JsonObject l = live.getJsonObject(i);
+			final String entityId = l.getString("entity");
+			final String profile = l.getString("profile");
+			if (entityId == null || profile == null) continue;
+			final String rk = entityId + "|" + profile + "|" + period;
+			JsonObject row = rows.get(rk);
+			if (row == null) {
+				row = initAccountsRow(new JsonObject()
+						.put("id", rk)
+						.put("platform_id", "")
+						.put("date", periodDate)
+						.put(outIdField, entityId), profile);
+				rows.put(rk, row);
+			}
+			row.put("activated", toLong(l.getValue("activated")));
+			row.put("loaded", toLong(l.getValue("loaded")));
+		}
+	}
+
+	private static long toLong(Object v) {
+		return v instanceof Number ? ((Number) v).longValue() : 0L;
 	}
 
 	@Override

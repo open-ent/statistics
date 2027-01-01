@@ -677,7 +677,7 @@ packages:
       react: ^18.0.0 || ^19.0.0
 
   '@open-ent/react@2.5.30-patched':
-    resolution: {integrity: sha512-v1aBDU/BcjlQiRp6hx0v4LDifcN23w8b1/w/h8WBC4Rdvi6AAN0eGTEql++/yUeFF956BPWDDNa5ueG1s1FAxg==, tarball: https://npm.pkg.github.com/download/@open-ent/react/2.5.30-patched/2adb33390092cf59d8d1a574cdab25fdc930b7dc}
+    resolution: {integrity: sha512-sqElQC4VANvoTfWTLEJaQXi4gNaa+zrW3Y4+6hDpFac1jtTDfR0Wuy8FTJlalzHgh3UkpcoI9t7ua9f85dPiDA==, tarball: https://npm.pkg.github.com/download/@open-ent/react/2.5.30-patched/8dd9938662454bf00a4dd3306280a8e252fc64af}
     peerDependencies:
       '@react-spring/web': 9.7.5
       '@tanstack/react-query': 5.62.7
